@@ -130,7 +130,7 @@ To deploy a TiDB cluster, perform the following steps:
 
 2. Deploy the TiDB cluster.
 
-    Method 1: use the following command to create a TiDB cluster that includes PD, TiKV, and TiDB components
+    Save the following YAML files as `cluster.yaml`, `pd.yaml`, `tikv.yaml`, and `tidb.yaml` in the same local directory:
 
     <SimpleTab>
     <div label="Cluster">
@@ -144,10 +144,6 @@ To deploy a TiDB cluster, perform the following steps:
       name: basic
       namespace: db
     spec: {}
-    ```
-
-    ```shell
-    kubectl apply -f cluster.yaml --server-side
     ```
 
     </div>
@@ -179,10 +175,6 @@ To deploy a TiDB cluster, perform the following steps:
             storage: 20Gi
     ```
 
-    ```shell
-    kubectl apply -f pd.yaml --server-side
-    ```
-
     </div>
 
     <div label="TiKV">
@@ -212,10 +204,6 @@ To deploy a TiDB cluster, perform the following steps:
             storage: 100Gi
     ```
 
-    ```shell
-    kubectl apply -f tikv.yaml --server-side
-    ```
-
     </div>
 
     <div label="TiDB">
@@ -240,20 +228,31 @@ To deploy a TiDB cluster, perform the following steps:
           version: {{{ .tidb_version }}}
     ```
 
-    ```shell
-    kubectl apply -f tidb.yaml --server-side
-    ```
-
     </div>
     </SimpleTab>
 
-    Method 2: save the preceding YAML files to a local directory and deploy the TiDB cluster with a single command:
+    After all four YAML files are ready, deploy the TiDB cluster using one of the following methods:
+
+    - Apply the files one by one:
+
+      ```shell
+      kubectl apply -f cluster.yaml --server-side
+      kubectl apply -f pd.yaml --server-side
+      kubectl apply -f tikv.yaml --server-side
+      kubectl apply -f tidb.yaml --server-side
+      ```
+
+    - Apply all files in the directory at once:
+
+      ```shell
+      kubectl apply -f ./<directory> --server-side
+      ```
+
+3. After you apply all four YAML files, monitor the custom resources and Pods:
 
     ```shell
-    kubectl apply -f ./<directory> --server-side
+    kubectl get cluster,pdgroup,tikvgroup,tidbgroup -n db
     ```
-
-3. Monitor the status of Pod:
 
     ```shell
     watch kubectl get pods -n db
@@ -271,7 +270,7 @@ To deploy a TiDB cluster, perform the following steps:
 
     </details>
 
-    After all component Pods start, each component type (`pd`, `tikv`, and `tidb`) will be in the Running state. You can press <kbd>Ctrl</kbd>+<kbd>C</kbd> to return to the command line and proceed to the next step.
+    The `kubectl get cluster,pdgroup,tikvgroup,tidbgroup -n db` command confirms that the custom resources are created. After all component Pods start, each component type (`pd`, `tikv`, and `tidb`) is in the Running state. If `watch kubectl get pods -n db` does not show any Pods, check whether you have applied all four YAML files. You can press <kbd>Ctrl</kbd>+<kbd>C</kbd> to return to the command line and proceed to the next step.
 
 ## Step 4: Connect to TiDB
 
