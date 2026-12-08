@@ -130,7 +130,7 @@ tidb-operator-6c98b57cc8-ldbnr   1/1     Running   0          2m22s
 
 2. 部署 TiDB 集群：
 
-    方法一：使用以下命令创建一个包含 PD、TiKV 和 TiDB 组件的 TiDB 集群
+    将以下 YAML 文件分别保存为 `cluster.yaml`、`pd.yaml`、`tikv.yaml` 和 `tidb.yaml`，并放在同一个本地目录中：
 
     <SimpleTab>
     <div label="Cluster">
@@ -144,10 +144,6 @@ tidb-operator-6c98b57cc8-ldbnr   1/1     Running   0          2m22s
       name: basic
       namespace: db
     spec: {}
-    ```
-
-    ```shell
-    kubectl apply -f cluster.yaml --server-side
     ```
 
     </div>
@@ -179,10 +175,6 @@ tidb-operator-6c98b57cc8-ldbnr   1/1     Running   0          2m22s
             storage: 20Gi
     ```
 
-    ```shell
-    kubectl apply -f pd.yaml --server-side
-    ```
-
     </div>
 
     <div label="TiKV">
@@ -212,10 +204,6 @@ tidb-operator-6c98b57cc8-ldbnr   1/1     Running   0          2m22s
             storage: 100Gi
     ```
 
-    ```shell
-    kubectl apply -f tikv.yaml --server-side
-    ```
-
     </div>
 
     <div label="TiDB">
@@ -240,20 +228,31 @@ tidb-operator-6c98b57cc8-ldbnr   1/1     Running   0          2m22s
           version: {{{ .tidb_version }}}
     ```
 
-    ```shell
-    kubectl apply -f tidb.yaml --server-side
-    ```
-
     </div>
     </SimpleTab>
 
-    方法二：将以上 YAML 文件保存到本地目录中，并使用以下命令一次性部署 TiDB 集群
+    准备好这 4 个 YAML 文件后，可以通过以下任一方式部署 TiDB 集群：
+
+    - 逐个应用这些文件：
+
+        ```shell
+        kubectl apply -f cluster.yaml --server-side
+        kubectl apply -f pd.yaml --server-side
+        kubectl apply -f tikv.yaml --server-side
+        kubectl apply -f tidb.yaml --server-side
+        ```
+
+    - 一次性应用目录中的全部文件：
+
+        ```shell
+        kubectl apply -f ./<directory> --server-side
+        ```
+
+3. 在应用完这 4 个 YAML 文件后，查看自定义资源和 Pod 的状态：
 
     ```shell
-    kubectl apply -f ./<directory> --server-side
+    kubectl get cluster,pdgroup,tikvgroup,tidbgroup -n db
     ```
-
-3. 查看 Pod 状态：
 
     ```shell
     watch kubectl get pods -n db
@@ -271,7 +270,7 @@ tidb-operator-6c98b57cc8-ldbnr   1/1     Running   0          2m22s
 
     </details>
 
-    所有组件的 Pod 都启动后，每种类型组件（`pd`、`tikv` 和 `tidb`）都会处于 Running 状态。此时，你可以按 <kbd>Ctrl</kbd>+<kbd>C</kbd> 返回命令行，然后进行下一步。
+    `kubectl get cluster,pdgroup,tikvgroup,tidbgroup -n db` 用于确认自定义资源已经创建成功。所有组件的 Pod 都启动后，每种类型的组件（`pd`、`tikv` 和 `tidb`）都会处于 Running 状态。如果执行 `watch kubectl get pods -n db` 时没有看到任何 Pod，请先检查是否已经应用了这 4 个 YAML 文件。此时，你可以按 <kbd>Ctrl</kbd>+<kbd>C</kbd> 返回命令行，然后进行下一步。
 
 ## 第 4 步：连接 TiDB 集群
 
