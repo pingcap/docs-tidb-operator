@@ -235,18 +235,18 @@ tidb-operator-6c98b57cc8-ldbnr   1/1     Running   0          2m22s
 
     - 逐个应用这些文件：
 
-      ```shell
-      kubectl apply -f cluster.yaml --server-side
-      kubectl apply -f pd.yaml --server-side
-      kubectl apply -f tikv.yaml --server-side
-      kubectl apply -f tidb.yaml --server-side
-      ```
+        ```shell
+        kubectl apply -f cluster.yaml --server-side
+        kubectl apply -f pd.yaml --server-side
+        kubectl apply -f tikv.yaml --server-side
+        kubectl apply -f tidb.yaml --server-side
+        ```
 
     - 一次性应用目录中的全部文件：
 
-      ```shell
-      kubectl apply -f ./<directory> --server-side
-      ```
+        ```shell
+        kubectl apply -f ./<directory> --server-side
+        ```
 
 3. 在应用完这 4 个 YAML 文件后，查看自定义资源和 Pod 的状态：
 

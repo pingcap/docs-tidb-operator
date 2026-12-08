@@ -235,18 +235,18 @@ To deploy a TiDB cluster, perform the following steps:
 
     - Apply the files one by one:
 
-      ```shell
-      kubectl apply -f cluster.yaml --server-side
-      kubectl apply -f pd.yaml --server-side
-      kubectl apply -f tikv.yaml --server-side
-      kubectl apply -f tidb.yaml --server-side
-      ```
+        ```shell
+        kubectl apply -f cluster.yaml --server-side
+        kubectl apply -f pd.yaml --server-side
+        kubectl apply -f tikv.yaml --server-side
+        kubectl apply -f tidb.yaml --server-side
+        ```
 
     - Apply all files in the directory at once:
 
-      ```shell
-      kubectl apply -f ./<directory> --server-side
-      ```
+        ```shell
+        kubectl apply -f ./<directory> --server-side
+        ```
 
 3. After you apply all four YAML files, monitor the custom resources and Pods:
 
