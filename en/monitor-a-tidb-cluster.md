@@ -127,7 +127,7 @@ To collect monitoring data using VictoriaMetrics, perform the following steps:
 2. Create a `VMSingle` Custom Resource (CR) to store monitoring data:
 
     ```yaml
-    apiVersion: victoriametrics.com/v1beta1
+    apiVersion: operator.victoriametrics.com/v1beta1
     kind: VMSingle
     metadata:
       name: demo
@@ -137,7 +137,7 @@ To collect monitoring data using VictoriaMetrics, perform the following steps:
 3. Create a `VMAgent` CR to collect monitoring data:
 
     ```yaml
-    apiVersion: victoriametrics.com/v1beta1
+    apiVersion: operator.victoriametrics.com/v1beta1
     kind: VMAgent
     metadata:
       name: demo
@@ -154,7 +154,7 @@ To collect monitoring data using VictoriaMetrics, perform the following steps:
 4. Create a `VMPodScrape` CR in the TiDB cluster namespace to discover Pods and generate scrape configs for VMAgent:
 
     ```yaml
-    apiVersion: victoriametrics.com/v1beta1
+    apiVersion: operator.victoriametrics.com/v1beta1
     kind: VMPodScrape
     metadata:
       name: tidb-cluster-pod-scrape
@@ -194,7 +194,7 @@ To collect monitoring data using VictoriaMetrics, perform the following steps:
               regex: "true"
             - sourceLabels:
                 - __meta_kubernetes_pod_name
-                - __meta_kubernetes_pod_label_app_kubernetes_io_instance
+                - __meta_kubernetes_pod_label_pingcap_com_group
                 - __meta_kubernetes_pod_label_app_kubernetes_io_component
                 - __meta_kubernetes_namespace
                 - __meta_kubernetes_pod_annotation_prometheus_io_port

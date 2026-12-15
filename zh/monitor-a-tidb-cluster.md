@@ -127,7 +127,7 @@ TiDB 集群的监控包括两部分：[监控数据采集](#监控数据采集)�
 2. 创建一个 `VMSingle` Custom Resource (CR) 用来存储监控指标：
 
     ```yaml
-    apiVersion: victoriametrics.com/v1beta1
+    apiVersion: operator.victoriametrics.com/v1beta1
     kind: VMSingle
     metadata:
       name: demo
@@ -137,7 +137,7 @@ TiDB 集群的监控包括两部分：[监控数据采集](#监控数据采集)�
 3. 创建一个 `VMAgent` CR 用来采集监控指标：
 
     ```yaml
-    apiVersion: victoriametrics.com/v1beta1
+    apiVersion: operator.victoriametrics.com/v1beta1
     kind: VMAgent
     metadata:
       name: demo
@@ -154,7 +154,7 @@ TiDB 集群的监控包括两部分：[监控数据采集](#监控数据采集)�
 4. 在每个 TiDB 集群所在的命名空间中创建一个 `VMPodScrape` CR，用来发现 TiDB 集群的 Pod，并为 `VMAgent` 生成相应的 scrape 配置：
 
     ```yaml
-    apiVersion: victoriametrics.com/v1beta1
+    apiVersion: operator.victoriametrics.com/v1beta1
     kind: VMPodScrape
     metadata:
       name: tidb-cluster-pod-scrape
@@ -194,7 +194,7 @@ TiDB 集群的监控包括两部分：[监控数据采集](#监控数据采集)�
               regex: "true"
             - sourceLabels:
                 - __meta_kubernetes_pod_name
-                - __meta_kubernetes_pod_label_app_kubernetes_io_instance
+                - __meta_kubernetes_pod_label_pingcap_com_group
                 - __meta_kubernetes_pod_label_app_kubernetes_io_component
                 - __meta_kubernetes_namespace
                 - __meta_kubernetes_pod_annotation_prometheus_io_port
