@@ -23,7 +23,7 @@ class DispatchWorkflowTest(unittest.TestCase):
         workflow = yaml.safe_load(WORKFLOW.read_text())
         cls.step = next(
             step for step in workflow["jobs"]["trigger"]["steps"]
-            if step["name"] == "trigger docs-staging workflow"
+            if step["name"] == "Trigger docs-staging workflow"
         )
 
     def test_context_and_secret_are_passed_as_data(self):
@@ -78,6 +78,7 @@ class DispatchWorkflowTest(unittest.TestCase):
                 "inputs": {"full": "false", "repo": repository, "branch": branch},
             })
             self.assertEqual(args, [
+                "--fail-with-body", "--silent", "--show-error",
                 "-X", "POST",
                 "-H", "Accept: application/vnd.github+json",
                 "-H", f"Authorization: token {token}",
