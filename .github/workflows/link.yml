@@ -1,20 +1,44 @@
 name: Links
 
 on:
-  repository_dispatch:
   workflow_dispatch:
   schedule:
     - cron: "0 0 * * 1"
 
 permissions: {}
 
+concurrency:
+  group: operator-link-reports
+  cancel-in-progress: false
+
 jobs:
   linkChecker:
+    if: >-
+      github.repository == 'pingcap/docs-tidb-operator' &&
+      github.ref == 'refs/heads/main' &&
+      github.run_attempt == '1' &&
+      (github.event_name == 'schedule' ||
+        (github.event_name == 'workflow_dispatch' &&
+          contains(fromJSON('["30922556","79440533","47792576"]'), github.actor_id)))
     permissions:
       contents: read
-      issues: write # Publish the broken-link report.
     runs-on: ubuntu-latest
+    outputs:
+      report: ${{ steps.result.outputs.report }}
     steps:
+      - name: Authorize manual link check
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTOR_ID: ${{ github.actor_id }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/collaborators/$GITHUB_ACTOR/permission" |
+            jq -e --arg id "$ACTOR_ID" '
+              (.user.id | tostring) == $id and
+              (.permission == "write" or .permission == "maintain" or .permission == "admin")
+            ' > /dev/null
+
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
@@ -24,15 +48,46 @@ jobs:
         with:
           # For parameter description, see https://github.com/lycheeverse/lychee#commandline-parameters
           args: -E --exclude-mail -v -i -n -t 45 -- zh/*.md en/*.md *.md
-          output: out.md
+          output: ${{ runner.temp }}/links.md
         env:
-          GITHUB_TOKEN: ${{secrets.GITHUB_TOKEN}}
+          GITHUB_TOKEN: ${{ github.token }}
 
-      - name: Create Issue From File
-        uses: peter-evans/create-issue-from-file@433e51abf769039ee20ba1293a088ca19d573b7f # v4
-        with:
-          title: Broken Link Detected
-          content-filepath: out.md
+      # v1.6.1 exports lychee_exit_code through GITHUB_ENV. Only code 2 means broken links.
+      - name: Collect broken links
+        id: result
+        run: |
+          set -euo pipefail
+          case "$lychee_exit_code" in
+            0) exit 0 ;;
+            2) test -s "$RUNNER_TEMP/links.md" ;;
+            *) echo "::error::Lychee failed with code $lychee_exit_code"; exit 1 ;;
+          esac
+          jq -Rrs '"report=" + tojson' "$RUNNER_TEMP/links.md" >> "$GITHUB_OUTPUT"
 
-      - name: Fail if there were link errors
-        run: exit ${{ steps.lychee.outputs.exit_code }}
+  publish:
+    needs: linkChecker
+    if: github.run_attempt == '1' && needs.linkChecker.outputs.report != ''
+    permissions:
+      issues: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Update or create the broken-link issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPORT: ${{ needs.linkChecker.outputs.report }}
+          TITLE: Broken Link Detected
+        run: |
+          set -euo pipefail
+          endpoint="repos/$GITHUB_REPOSITORY/issues"
+          number=$(gh api --paginate "$endpoint?state=open&creator=app%2Fgithub-actions&per_page=100" |
+            jq -sr --arg title "$TITLE" '
+              first(.[][] | select(.pull_request == null and .user.login == "github-actions[bot]" and .title == $title) | .number) // empty')
+          body=$(jq -er . <<< "$REPORT")
+          if [[ -n "$number" ]]; then
+            gh api --silent -X PATCH "$endpoint/$number" -f body="$body"
+          else
+            gh api --silent -X POST "$endpoint" -f title="$TITLE" -f body="$body"
+          fi
+
+      - name: Fail the check for broken links
+        run: exit 2

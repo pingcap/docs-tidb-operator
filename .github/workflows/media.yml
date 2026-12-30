@@ -128,6 +128,18 @@ jobs:
     name: Refresh CDN Cache
     permissions: {}
     steps:
+      - name: Authorize CDN refresh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTOR_ID: ${{ github.actor_id }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/collaborators/$GITHUB_ACTOR/permission" |
+            jq -e --arg id "$ACTOR_ID" '
+              (.user.id | tostring) == $id and
+              (.permission == "write" or .permission == "maintain" or .permission == "admin")
+            ' > /dev/null
+
       - name: Set up Python environment
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
