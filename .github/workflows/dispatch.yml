@@ -11,16 +11,30 @@ permissions: {}
 
 jobs:
   trigger:
+    # Allow the merge app and qiancai on protected publishing branches.
+    if: >-
+      github.repository == 'pingcap/docs-tidb-operator' &&
+      github.event_name == 'push' &&
+      github.ref_protected &&
+      !github.event.deleted &&
+      github.run_attempt == '1' &&
+      (github.actor_id == '108142056' || github.actor_id == '79440533')
     runs-on: ubuntu-latest
-
     steps:
-      - name: Extract sha
-        id: extract
-        shell: bash
+      - name: Verify human publisher permissions
+        if: github.actor_id != '108142056'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTOR_ID: ${{ github.actor_id }}
         run: |
-          echo "sha=$(sha=${{ github.sha }}; echo ${sha:0:6})" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/collaborators/$GITHUB_ACTOR/permission" |
+            jq -e --arg id "$ACTOR_ID" '
+              (.user.id | tostring) == $id and
+              (.permission == "write" or .permission == "maintain" or .permission == "admin")
+            ' > /dev/null
 
-      - name: trigger docs-staging workflow
+      - name: Trigger docs-staging workflow
         env:
           DOCS_STAGING: ${{ secrets.DOCS_STAGING }}
           REPOSITORY: ${{ github.repository }}
@@ -28,9 +42,9 @@ jobs:
         run: |
           payload=$(jq -n --arg repo "$REPOSITORY" --arg branch "$BRANCH" \
             '{ref: "main", inputs: {full: "false", repo: $repo, branch: $branch}}')
-          curl \
-          -X POST \
-          -H "Accept: application/vnd.github+json" \
-          -H "Authorization: token $DOCS_STAGING" \
-          https://api.github.com/repos/pingcap/docs-staging/actions/workflows/update.yml/dispatches \
-          -d "$payload"
+          curl --fail-with-body --silent --show-error \
+            -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: token $DOCS_STAGING" \
+            https://api.github.com/repos/pingcap/docs-staging/actions/workflows/update.yml/dispatches \
+            -d "$payload"
